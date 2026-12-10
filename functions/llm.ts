@@ -1,4 +1,5 @@
 import { runSemanticReview } from "./core/semantic.ts";
+import type { SemanticConfig } from "./core/semantic.ts";
 import type { InputFile, SemanticOutcome } from "./core/types.ts";
 
 function env(name: string): string | undefined {
@@ -31,5 +32,12 @@ export function createSemanticReviewer():
   | undefined {
   const config = semanticConfig();
   if (!config) return undefined;
+  return (files) => runSemanticReview(files, config);
+}
+
+/** 请求自带的模型配置优先于服务端环境变量，密钥只活在这一次调用里。 */
+export function createSemanticReviewerFrom(
+  config: SemanticConfig,
+): (files: InputFile[]) => Promise<SemanticOutcome> {
   return (files) => runSemanticReview(files, config);
 }

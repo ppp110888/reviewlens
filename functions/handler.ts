@@ -1,9 +1,10 @@
 import { reviewFiles } from "./core/review.ts";
 import { parseConfig } from "./core/config.ts";
+import { parseLlmConfig } from "./core/llm-config.ts";
 import { ruleCatalog } from "./core/rules.ts";
 import { detectLanguage } from "./core/text.ts";
 import type { InputFile } from "./core/types.ts";
-import { createSemanticReviewer, semanticConfig } from "./llm.ts";
+import { createSemanticReviewer, createSemanticReviewerFrom, semanticConfig } from "./llm.ts";
 
 export const LIMITS = {
   maxFiles: 4,
@@ -202,8 +203,19 @@ export async function handler(request: Request): Promise<Response> {
       );
     }
 
+    const llm = parseLlmConfig((payload as { llm?: unknown }).llm);
+    if (llm.errors.length > 0) {
+      return fail(
+        "invalid_llm_config",
+        400,
+        `模型配置不合法：${llm.errors.slice(0, 3).join("；")}`,
+      );
+    }
+
     const result = await reviewFiles(files, {
-      semanticReviewer: createSemanticReviewer(),
+      semanticReviewer: llm.config
+        ? createSemanticReviewerFrom(llm.config)
+        : createSemanticReviewer(),
       config: parsed.config,
     });
     return json(result);

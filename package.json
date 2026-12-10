@@ -12,6 +12,7 @@
     "dev": "vite --host 127.0.0.1",
     "data": "tsx scripts/build-demo.ts && tsx scripts/bench.ts",
     "build": "npm run data && tsc --noEmit && node scripts/build.mjs",
+    "start": "node scripts/build.mjs && tsx scripts/serve.ts",
     "preview": "vite preview --host 127.0.0.1",
     "review": "tsx scripts/review.ts",
     "review:pr": "tsx scripts/review-pr.ts",

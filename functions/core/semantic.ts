@@ -13,6 +13,7 @@ export const SEMANTIC_LIMITS = {
   maxPromptChars: 24_000,
   maxLinesPerFile: 260,
   maxFindings: 4,
+  maxResponseBytes: 1_000_000,
 };
 
 export function buildSemanticPrompt(
@@ -176,8 +177,13 @@ async function requestCompletion(
             ],
           }),
           signal: controller.signal,
+          redirect: "error",
         },
       );
+      const declared = Number(response.headers.get("content-length") ?? 0);
+      if (Number.isFinite(declared) && declared > SEMANTIC_LIMITS.maxResponseBytes) {
+        throw new Error("上游响应过大");
+      }
       if (response.ok || !RETRYABLE_STATUS.has(response.status)) {
         return response;
       }

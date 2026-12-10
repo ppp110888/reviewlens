@@ -58,11 +58,15 @@ export async function fetchRules(): Promise<RuleDescriptor[]> {
 export async function requestReview(
   files: InputFile[],
   config?: unknown,
+  llm?: unknown,
 ): Promise<ReviewResult> {
+  const body: Record<string, unknown> = { files };
+  if (config !== undefined) body.config = config;
+  if (llm !== undefined) body.llm = llm;
   const response = await fetch(`${BASE}/api/review`, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify(config === undefined ? { files } : { files, config }),
+    body: JSON.stringify(body),
   });
   return parse<ReviewResult>(response);
 }

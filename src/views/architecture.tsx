@@ -42,13 +42,21 @@ const BOUNDARIES = [
   "评测语料是 29 个自建标注用例，不是生产统计；修复 SQL 拼接漏报后补了 dev 回归用例，test 集不再是严格盲测。",
   "GitHub 与 GitLab 的评论链路用本地 mock 服务覆盖了首次发布、幂等跳过、摘要更新、增量范围与 dry-run，但没有在真实 PR/MR 上跑过。",
   "反馈调优只按规则统计精确率并给出关闭或降级建议，不会自动改配置，也不会回灌模型。",
-  "语义模型默认未配置，线上运行在确定性模式；模型意见即使开启也强制为建议级并标注 model_reason。",
+  "语义模型默认未配置，线上运行在确定性模式；使用者可以在「规则配置」页自带 API Key，模型意见即使开启也强制为建议级并标注 model_reason。",
 ];
 
 const INTEGRATIONS = [
   {
+    name: "在线站点",
+    usage: "公开访问，打开即用；规则配置与自带模型 Key 存在浏览器本地。",
+  },
+  {
+    name: "本地一键运行",
+    usage: "npm install && npm start（控制台与 API 都在 127.0.0.1:4173，不需要 Deno）",
+  },
+  {
     name: "边缘函数",
-    usage: "POST /functions/v1/app/api/review（可带 config），另有 /api/health 与 /api/rules。",
+    usage: "POST /functions/v1/app/api/review（可带 config 与 llm），另有 /api/health 与 /api/rules。",
   },
   {
     name: "本地 CLI",

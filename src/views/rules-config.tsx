@@ -44,6 +44,12 @@ import {
   exportFeedback,
   useFeedback,
 } from "@src/lib/feedback-store";
+import {
+  EMPTY_LLM,
+  isLlmConfigured,
+  setLlm,
+  useLlm,
+} from "@src/lib/llm-store";
 
 const SEVERITY_LABEL: Record<Severity, string> = {
   blocking: "阻塞",
@@ -173,6 +179,7 @@ function RuleRow({
 export function RulesConfig() {
   const config = useReviewConfig();
   const feedback = useFeedback();
+  const llm = useLlm();
   const [rules, setRules] = useState<RuleDescriptor[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -233,6 +240,11 @@ export function RulesConfig() {
 
   function update(patch: Partial<ConfigDraft>) {
     setConfig({ ...config, ...patch });
+    setNotice(null);
+  }
+
+  function updateLlm(patch: Partial<typeof llm>) {
+    setLlm({ ...llm, ...patch });
     setNotice(null);
   }
 
@@ -325,13 +337,84 @@ export function RulesConfig() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>语义模型（自带 API Key）</CardTitle>
+          <CardDescription>
+            填写后，实时评审会额外调用一次你配置的 OpenAI 兼容
+            <code className="font-mono"> /chat/completions</code>。密钥只存在这台浏览器，
+            随评审请求发给边缘函数，只用于这一次转发，不写日志、不回显。留空则完全走确定性规则，
+            22 条规则、规则配置与反馈统计都不受影响。
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Label className="text-xs">Base URL（https 公网地址）</Label>
+              <Input
+                value={llm.baseUrl}
+                aria-label="模型 Base URL"
+                placeholder="https://api.openai.com/v1"
+                className="font-mono text-xs"
+                onChange={(event) => updateLlm({ baseUrl: event.target.value })}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label className="text-xs">API Key</Label>
+              <Input
+                type="password"
+                value={llm.apiKey}
+                aria-label="模型 API Key"
+                placeholder="sk-..."
+                className="font-mono text-xs"
+                onChange={(event) => updateLlm({ apiKey: event.target.value })}
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1">
+              <Label className="text-xs">模型（可选，默认 gpt-4o-mini）</Label>
+              <Input
+                value={llm.model}
+                aria-label="模型名称"
+                placeholder="gpt-4o-mini"
+                className="w-56 font-mono text-xs"
+                onChange={(event) => updateLlm({ model: event.target.value })}
+              />
+            </div>
+            <span className="rounded-full border px-2.5 py-1 text-xs text-muted-foreground">
+              {isLlmConfigured(llm) ? "已配置，下一次评审生效" : "未配置：仅确定性规则"}
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              className="ml-auto"
+              disabled={
+                llm.baseUrl === "" && llm.apiKey === "" && llm.model === ""
+              }
+              onClick={() => {
+                setLlm({ ...EMPTY_LLM });
+                setNotice("已清除模型配置。");
+              }}
+            >
+              清除
+            </Button>
+          </div>
+
+          <p className="text-xs text-muted-foreground">
+            只接受 https 公网地址，本机与内网地址会被拒绝，避免把边缘函数当成内网探测代理。
+            模型意见固定为建议级、置信度 0.6、最多 4 条，模型失败也不影响规则结果。
+          </p>
+        </CardContent>
+      </Card>
+
       {notice ? (
         <Alert>
           <AlertTitle>配置已更新</AlertTitle>
           <AlertDescription>{notice}</AlertDescription>
         </Alert>
       ) : null}
-
       {error ? (
         <Alert variant="destructive">
           <AlertTitle>规则目录加载失败</AlertTitle>

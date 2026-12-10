@@ -21,8 +21,17 @@
 ## 快速开始
 
 ```bash
+git clone https://github.com/ppp110888/reviewlens.git
+cd reviewlens
 npm install
-npm run test:core      # 71 个单元测试（核心 / 配置 / 语义 / PR 平台 / 反馈）
+npm start            # 构建前端并启动本地服务（Node 22.13+ / 24+，不需要 Deno）
+```
+
+`npm start` 会在 `http://127.0.0.1:4173` 提供完整控制台与同一套 API（`/api/health`、`/api/rules`、`/api/review`），
+可用 `PORT=8080 npm start` 换端口。改代码时用 `npm run dev`（Vite 开发服务器，API 需另起 `npm run dev:function`）。
+
+```bash
+npm run test:core      # 82 个单元测试（核心 / 配置 / 模型配置 / 语义 / PR 平台 / 反馈）
 npm run typecheck      # 前端 + Node 侧类型检查
 npm run data           # 重新生成 demo.json 与 benchmark.json
 npm run build          # 数据 + 类型检查 + 生产构建
@@ -35,11 +44,13 @@ npm run dev:function   # deno run --allow-net --allow-env dev/function-local.ts 
 npm run dev            # Vite 开发服务器，/functions/v1/app 代理到 8000
 ```
 
-## 四种接入方式
+## 接入方式
 
 | 形态 | 用法 |
 | --- | --- |
-| 边缘函数 | `POST /functions/v1/app/api/review`（可带 `config`），限制 4 个文件 / 8 万字符 / 4000 行；`GET /api/health` 返回运行模式与限额；`GET /api/rules` 返回规则目录 |
+| 在线站点 | 打开即用，公开访问；规则配置与模型 Key 存在浏览器本地 |
+| 本地一键运行 | `npm install && npm start`，控制台与 API 都在 `http://127.0.0.1:4173` |
+| 边缘函数 | `POST /functions/v1/app/api/review`（可带 `config` 与 `llm`），限制 4 个文件 / 8 万字符 / 4000 行；`GET /api/health` 返回运行模式与限额；`GET /api/rules` 返回规则目录 |
 | 本地 CLI | `npm run review -- src/a.ts src/b.py [--format json] [--config 文件] [--no-config] [--exit-code]` |
 | PR 评审 | `npm run review:pr -- --platform github|gitlab --repo owner/name --pr 123 [--incremental]`（需要 `GITHUB_TOKEN` / `GITLAB_TOKEN`） |
 | GitHub Action | `.github/workflows/reviewlens.yml`，在 `pull_request` 事件触发 |
@@ -105,7 +116,29 @@ npm run feedback -- --input feedback.json
 
 ## 可选语义模型
 
-配置 `LLM_BASE_URL`、`LLM_API_KEY`（可选 `LLM_MODEL`）后，评审会额外调用一次 OpenAI 兼容的 `/chat/completions`，摘要里的模式从 `deterministic` 变为 `llm-assist`。未配置时完全走确定性规则。
+不配模型时完全走确定性规则：22 条规则、规则配置、PR 评论与反馈统计都不受影响，
+只是不会产出 `model_reason` 这类需要模型推理的意见，摘要里的模式保持 `deterministic`。
+
+有两种接入方式：
+
+1. **每个使用者自带 Key（推荐）**：在前端「规则配置」页的「语义模型（自带 API Key）」里填 Base URL、API Key 和可选模型名。
+   密钥只存在这台浏览器的 localStorage，随评审请求发给边缘函数，只用于这一次转发，不写日志、不回显。
+   同一份配置也可以直接写进 `POST /api/review` 的 `llm` 字段：
+
+   ```json
+   { "files": [{ "path": "src/a.ts", "content": "..." }],
+     "llm": { "baseUrl": "https://api.openai.com/v1", "apiKey": "sk-...", "model": "gpt-4o-mini" } }
+   ```
+
+2. **服务端统一配置**：给边缘函数或 CLI 进程设置 `LLM_BASE_URL`、`LLM_API_KEY`（可选 `LLM_MODEL`）。
+   请求自带的 `llm` 优先于环境变量。线上站点没有配置服务端密钥，所有人默认都是确定性模式。
+
+`llm` 会被严格校验，不合法直接返回 `400 invalid_llm_config`（而不是静默降级）：
+只接受 https 公网地址，本机与内网地址（`localhost`、`127.0.0.0/8`、`10/8`、`172.16/12`、`192.168/16`、`169.254/16`、`::1`、`fc00::/7`、`fe80::/10`）会被拒绝，
+避免把边缘函数当成内网探测代理；密钥长度需在 8–400 之间且不含空白或控制字符；错误信息不回显密钥。
+
+模型意见强制为建议级、置信度固定 0.6、证据类型 `model_reason`、最多 4 条；越界行号与未知文件直接丢弃；
+模型失败只会在轨迹里记一条错误，不影响规则结果。
 
 ## 诚实边界
 
@@ -122,7 +155,7 @@ functions/
   index.ts            Deno.serve 入口
   handler.ts          路由、参数校验、限额
   llm.ts              可选语义模型配置（Deno）
-  core/               零依赖核心：规则、配置、复核、汇总、渲染、语义、反馈统计
+  core/               零依赖核心：规则、配置、模型配置、复核、汇总、渲染、语义、反馈统计
 scripts/
   review.ts           本地 CLI
   review-pr.ts        PR/MR 评审与评论发布
@@ -130,6 +163,7 @@ scripts/
   config.ts           .reviewlens.json 读取
   platform/           GitHub / GitLab 适配层（加载、增量、发布）
   llm.ts              可选语义模型配置（Node）
+  serve.ts            本地一键运行：静态前端 + 同一套 API（不需要 Deno）
   bench.ts            评测
   build-demo.ts       预置 PR 数据
 fixtures/             标注语料与预置 PR

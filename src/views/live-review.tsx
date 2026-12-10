@@ -20,6 +20,7 @@ import {
   isDefaultConfig,
   useReviewConfig,
 } from "@src/lib/config-store";
+import { isLlmConfigured, llmToPayload, useLlm } from "@src/lib/llm-store";
 
 interface Draft {
   path: string;
@@ -34,12 +35,16 @@ export function LiveReview({ health }: { health: HealthInfo | null }) {
   const [error, setError] = useState<string | null>(null);
   const [running, setRunning] = useState(false);
   const config = useReviewConfig();
+  const llm = useLlm();
 
   const maxFiles = health?.limits.maxFiles ?? 4;
   const canSubmit = drafts.some((draft) => draft.content.trim().length > 0);
   const configSummary = isDefaultConfig(config)
     ? "默认规则配置"
     : `自定义配置：关闭 ${config.disabledRules.length} 条规则，自定义规则 ${config.customRules.length} 条`;
+  const llmSummary = isLlmConfigured(llm)
+    ? "语义模型：已用自带 Key"
+    : "语义模型：未配置";
 
   function updateDraft(index: number, patch: Partial<Draft>) {
     setDrafts((current) =>
@@ -61,7 +66,9 @@ export function LiveReview({ health }: { health: HealthInfo | null }) {
     setRunning(true);
     setError(null);
     try {
-      setResult(await requestReview(drafts, configToPayload(config)));
+      setResult(
+        await requestReview(drafts, configToPayload(config), llmToPayload(llm)),
+      );
     } catch (cause) {
       setResult(null);
       setError(cause instanceof Error ? cause.message : "评审失败");
@@ -144,7 +151,7 @@ export function LiveReview({ health }: { health: HealthInfo | null }) {
               添加文件
             </Button>
             <span className="text-xs text-muted-foreground">
-              {configSummary}（在「规则配置」页调整）
+              {configSummary}（在「规则配置」页调整）· {llmSummary}
             </span>
             <Button
               size="sm"

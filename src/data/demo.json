@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-10T14:04:12.631Z",
+  "generatedAt": "2026-12-10T14:30:28.720Z",
   "pr": {
     "title": "结算链路补齐优惠券与客户通知",
     "repo": "example/shop",
@@ -71,7 +71,7 @@
       "nits": 0,
       "suppressed": 3,
       "duplicates": 0,
-      "durationMs": 7,
+      "durationMs": 8,
       "mode": "deterministic"
     },
     "findings": [
@@ -275,7 +275,7 @@
         "agent": "style",
         "label": "规范检查员",
         "status": "completed",
-        "durationMs": 0,
+        "durationMs": 1,
         "produced": 4,
         "kept": 1
       },
@@ -283,7 +283,7 @@
         "agent": "logic",
         "label": "逻辑漏洞员",
         "status": "completed",
-        "durationMs": 0,
+        "durationMs": 1,
         "produced": 3,
         "kept": 3
       },
@@ -291,7 +291,7 @@
         "agent": "perf",
         "label": "性能优化员",
         "status": "completed",
-        "durationMs": 0,
+        "durationMs": 1,
         "produced": 2,
         "kept": 2
       },
@@ -318,21 +318,21 @@
         "label": "规范检查员",
         "produced": 4,
         "kept": 1,
-        "durationMs": 0
+        "durationMs": 1
       },
       {
         "agent": "logic",
         "label": "逻辑漏洞员",
         "produced": 3,
         "kept": 3,
-        "durationMs": 0
+        "durationMs": 1
       },
       {
         "agent": "perf",
         "label": "性能优化员",
         "produced": 2,
         "kept": 2,
-        "durationMs": 0
+        "durationMs": 1
       }
     ],
     "llm": "not_configured"
