@@ -1,0 +1,340 @@
+{
+  "generatedAt": "2026-12-10T14:04:12.631Z",
+  "pr": {
+    "title": "结算链路补齐优惠券与客户通知",
+    "repo": "example/shop",
+    "number": 482,
+    "author": "contributor"
+  },
+  "files": [
+    {
+      "path": "src/checkout.ts",
+      "content": "import { db } from \"./db\";\n\nexport async function settleOrder(orderId: string) {\n  const order = await db.query(\"select * from orders where id = ?\", [orderId]);\n  let total = 0;\n  for (const item of order.items) {\n    const product = await db.query(\"select * from products where id = ?\", [item.id]);\n    console.log(\"product\", product.id);\n    total += product.price * item.qty;\n  }\n  try {\n    await db.save({ orderId, total });\n  } catch (error) {\n  }\n  if (order.coupon == null) {\n    return total;\n  }\n  return total - order.coupon.discount;\n}",
+      "changedLines": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ]
+    },
+    {
+      "path": "src/notify.py",
+      "content": "import requests\n\ndef notify_customers(cursor, rows):\n    for row in rows:\n        requests.post(\"https://hooks.example.com/notify\", json={\"id\": row[0]})\n    cursor.execute(f\"select * from audit where batch = {rows[0][0]}\")\n    try:\n        cursor.execute(\"insert into audit values (?)\", (rows[0][0],))\n    except Exception:\n        pass\n    return len(rows)",
+      "changedLines": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "path": "src/utils.ts",
+      "content": "export function isEmpty(value: string | null | undefined) {\n  // reviewlens-ignore: 临时排查，评审通过后删除\n  console.log(\"check\", value);\n  if (value == null) {\n    return true;\n  }\n  return value.length === 0;\n}",
+      "changedLines": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    }
+  ],
+  "baseline": {
+    "rawCount": 9,
+    "verifiedCount": 6,
+    "suppressedCount": 3
+  },
+  "result": {
+    "ok": true,
+    "summary": {
+      "files": 3,
+      "lines": 38,
+      "findings": 6,
+      "blocking": 5,
+      "suggestions": 1,
+      "nits": 0,
+      "suppressed": 3,
+      "duplicates": 0,
+      "durationMs": 7,
+      "mode": "deterministic"
+    },
+    "findings": [
+      {
+        "id": "logic/empty-catch@src/checkout.ts:13",
+        "ruleId": "logic/empty-catch",
+        "agent": "logic",
+        "agents": [
+          "logic"
+        ],
+        "category": "逻辑",
+        "severity": "blocking",
+        "confidence": 0.9,
+        "title": "catch 块为空",
+        "message": "catch 块为空，异常被静默吞掉，线上问题会失去线索。",
+        "file": "src/checkout.ts",
+        "line": 13,
+        "endLine": 14,
+        "snippet": "} catch (error) {\n  }",
+        "evidence": {
+          "type": "pattern",
+          "detail": "catch 块内没有可执行语句"
+        }
+      },
+      {
+        "id": "py/except-pass@src/notify.py:9",
+        "ruleId": "py/except-pass",
+        "agent": "logic",
+        "agents": [
+          "logic"
+        ],
+        "category": "逻辑",
+        "severity": "blocking",
+        "confidence": 0.9,
+        "title": "except 块只有 pass",
+        "message": "except 块只有 pass，异常被静默吞掉。",
+        "file": "src/notify.py",
+        "line": 9,
+        "endLine": 10,
+        "snippet": "except Exception:\n        pass",
+        "evidence": {
+          "type": "pattern",
+          "detail": "except 块内唯一语句是 pass"
+        }
+      },
+      {
+        "id": "py/raw-sql@src/notify.py:6",
+        "ruleId": "py/raw-sql",
+        "agent": "logic",
+        "agents": [
+          "logic"
+        ],
+        "category": "安全",
+        "severity": "blocking",
+        "confidence": 0.88,
+        "title": "SQL 字符串插值",
+        "message": "SQL 使用 f-string/format/百分号插值，存在注入风险，请使用参数化查询。",
+        "file": "src/notify.py",
+        "line": 6,
+        "endLine": 6,
+        "snippet": "cursor.execute(f\"select * from audit where batch = {rows[0][0]}\")",
+        "evidence": {
+          "type": "pattern",
+          "detail": "execute() 参数包含字符串插值"
+        }
+      },
+      {
+        "id": "perf/n-plus-one@src/checkout.ts:7",
+        "ruleId": "perf/n-plus-one",
+        "agent": "perf",
+        "agents": [
+          "perf"
+        ],
+        "category": "性能",
+        "severity": "blocking",
+        "confidence": 0.86,
+        "title": "循环内逐条查询",
+        "message": "循环变量 item 驱动了 query 调用，数据量上来会退化成 N+1。",
+        "file": "src/checkout.ts",
+        "line": 7,
+        "endLine": 10,
+        "snippet": "const product = await db.query(\"select * from products where id = ?\", [item.id]);\n    console.log(\"product\", product.id);\n    total += product.price * item.qty;\n  }",
+        "evidence": {
+          "type": "pattern",
+          "detail": "循环体（第 6-10 行）内出现 query( 调用"
+        }
+      },
+      {
+        "id": "py/n-plus-one@src/notify.py:5",
+        "ruleId": "py/n-plus-one",
+        "agent": "perf",
+        "agents": [
+          "perf"
+        ],
+        "category": "性能",
+        "severity": "blocking",
+        "confidence": 0.84,
+        "title": "循环内逐条请求/查询",
+        "message": "循环内调用 requests.post，数据量上来会退化成 N+1。",
+        "file": "src/notify.py",
+        "line": 5,
+        "endLine": 5,
+        "snippet": "requests.post(\"https://hooks.example.com/notify\", json={\"id\": row[0]})",
+        "evidence": {
+          "type": "pattern",
+          "detail": "循环体（第 4-5 行）内出现 requests.post 调用"
+        }
+      },
+      {
+        "id": "style/console-log@src/checkout.ts:8",
+        "ruleId": "style/console-log",
+        "agent": "style",
+        "agents": [
+          "style"
+        ],
+        "category": "规范",
+        "severity": "suggestion",
+        "confidence": 0.74,
+        "title": "提交了调试日志",
+        "message": "提交了 console.log，生产环境会污染日志和输出。",
+        "file": "src/checkout.ts",
+        "line": 8,
+        "endLine": 8,
+        "snippet": "console.log(\"product\", product.id);",
+        "evidence": {
+          "type": "pattern",
+          "detail": "命中 console.log( 调用"
+        }
+      }
+    ],
+    "suppressed": [
+      {
+        "id": "style/loose-equality@src/checkout.ts:15",
+        "ruleId": "style/loose-equality",
+        "agent": "style",
+        "agents": [
+          "style"
+        ],
+        "category": "规范",
+        "severity": "suggestion",
+        "confidence": 0.68,
+        "title": "使用了宽松相等",
+        "message": "使用了 ==，可能触发隐式类型转换。",
+        "file": "src/checkout.ts",
+        "line": 15,
+        "endLine": 15,
+        "snippet": "if (order.coupon == null) {",
+        "evidence": {
+          "type": "pattern",
+          "detail": "操作符 ==，右侧表达式为 null) {"
+        },
+        "suppressionReason": "与 null/undefined 比较时宽松相等是常见写法"
+      },
+      {
+        "id": "style/console-log@src/utils.ts:3",
+        "ruleId": "style/console-log",
+        "agent": "style",
+        "agents": [
+          "style"
+        ],
+        "category": "规范",
+        "severity": "suggestion",
+        "confidence": 0.74,
+        "title": "提交了调试日志",
+        "message": "提交了 console.log，生产环境会污染日志和输出。",
+        "file": "src/utils.ts",
+        "line": 3,
+        "endLine": 3,
+        "snippet": "console.log(\"check\", value);",
+        "evidence": {
+          "type": "pattern",
+          "detail": "命中 console.log( 调用"
+        },
+        "suppressionReason": "作者显式忽略"
+      },
+      {
+        "id": "style/loose-equality@src/utils.ts:4",
+        "ruleId": "style/loose-equality",
+        "agent": "style",
+        "agents": [
+          "style"
+        ],
+        "category": "规范",
+        "severity": "suggestion",
+        "confidence": 0.68,
+        "title": "使用了宽松相等",
+        "message": "使用了 ==，可能触发隐式类型转换。",
+        "file": "src/utils.ts",
+        "line": 4,
+        "endLine": 4,
+        "snippet": "if (value == null) {",
+        "evidence": {
+          "type": "pattern",
+          "detail": "操作符 ==，右侧表达式为 null) {"
+        },
+        "suppressionReason": "与 null/undefined 比较时宽松相等是常见写法"
+      }
+    ],
+    "trace": [
+      {
+        "agent": "style",
+        "label": "规范检查员",
+        "status": "completed",
+        "durationMs": 0,
+        "produced": 4,
+        "kept": 1
+      },
+      {
+        "agent": "logic",
+        "label": "逻辑漏洞员",
+        "status": "completed",
+        "durationMs": 0,
+        "produced": 3,
+        "kept": 3
+      },
+      {
+        "agent": "perf",
+        "label": "性能优化员",
+        "status": "completed",
+        "durationMs": 0,
+        "produced": 2,
+        "kept": 2
+      },
+      {
+        "agent": "verifier",
+        "label": "反方复核",
+        "status": "completed",
+        "durationMs": 0,
+        "produced": 9,
+        "kept": 6
+      },
+      {
+        "agent": "aggregator",
+        "label": "汇总与闸门",
+        "status": "completed",
+        "durationMs": 6,
+        "produced": 6,
+        "kept": 6
+      }
+    ],
+    "agentStats": [
+      {
+        "agent": "style",
+        "label": "规范检查员",
+        "produced": 4,
+        "kept": 1,
+        "durationMs": 0
+      },
+      {
+        "agent": "logic",
+        "label": "逻辑漏洞员",
+        "produced": 3,
+        "kept": 3,
+        "durationMs": 0
+      },
+      {
+        "agent": "perf",
+        "label": "性能优化员",
+        "produced": 2,
+        "kept": 2,
+        "durationMs": 0
+      }
+    ],
+    "llm": "not_configured"
+  }
+}

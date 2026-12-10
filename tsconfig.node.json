@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM"],
+    "types": ["node"],
+    "allowImportingTsExtensions": true,
+    "noEmit": true
+  },
+  "include": [
+    "scripts",
+    "tests",
+    "fixtures",
+    "functions/core",
+    "dev/deno-env.d.ts"
+  ],
+  "exclude": ["node_modules", "dist"]
+}

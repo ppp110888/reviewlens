@@ -1,0 +1,311 @@
+{
+  "generatedAt": "2026-12-10T14:04:12.889Z",
+  "corpus": {
+    "cases": 29,
+    "dev": 18,
+    "test": 11,
+    "expectedFindings": 31,
+    "cleanCases": 6,
+    "languages": [
+      "javascript",
+      "typescript",
+      "python"
+    ]
+  },
+  "stages": [
+    {
+      "id": "raw",
+      "label": "原始规则命中",
+      "description": "三条 Agent 直接输出，不做复核、去重和闸门"
+    },
+    {
+      "id": "verified",
+      "label": "复核后",
+      "description": "反方复核抑制误报，但仍不排序、不限流"
+    },
+    {
+      "id": "full",
+      "label": "完整流水线",
+      "description": "复核 + 锚点去重 + 排序 + 评论预算闸门"
+    }
+  ],
+  "splits": {
+    "dev": {
+      "cases": 18,
+      "expected": 20,
+      "cleanCases": 5,
+      "stages": {
+        "raw": {
+          "tp": 20,
+          "fp": 4,
+          "fn": 0,
+          "precision": 0.833,
+          "recall": 1,
+          "blockingFp": 0,
+          "cleanFpPerFile": 0.6,
+          "findings": 24
+        },
+        "verified": {
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "blockingFp": 0,
+          "cleanFpPerFile": 0,
+          "findings": 20
+        },
+        "full": {
+          "tp": 20,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "blockingFp": 0,
+          "cleanFpPerFile": 0,
+          "findings": 20
+        }
+      }
+    },
+    "test": {
+      "cases": 11,
+      "expected": 11,
+      "cleanCases": 1,
+      "stages": {
+        "raw": {
+          "tp": 11,
+          "fp": 1,
+          "fn": 0,
+          "precision": 0.917,
+          "recall": 1,
+          "blockingFp": 0,
+          "cleanFpPerFile": 0,
+          "findings": 12
+        },
+        "verified": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "blockingFp": 0,
+          "cleanFpPerFile": 0,
+          "findings": 11
+        },
+        "full": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "blockingFp": 0,
+          "cleanFpPerFile": 0,
+          "findings": 11
+        }
+      }
+    },
+    "all": {
+      "cases": 29,
+      "expected": 31,
+      "cleanCases": 6,
+      "stages": {
+        "raw": {
+          "tp": 31,
+          "fp": 5,
+          "fn": 0,
+          "precision": 0.861,
+          "recall": 1,
+          "blockingFp": 0,
+          "cleanFpPerFile": 0.5,
+          "findings": 36
+        },
+        "verified": {
+          "tp": 31,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "blockingFp": 0,
+          "cleanFpPerFile": 0,
+          "findings": 31
+        },
+        "full": {
+          "tp": 31,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1,
+          "recall": 1,
+          "blockingFp": 0,
+          "cleanFpPerFile": 0,
+          "findings": 31
+        }
+      }
+    }
+  },
+  "byRule": [
+    {
+      "ruleId": "logic/assignment-in-condition",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "logic/empty-catch",
+      "expected": 2,
+      "matched": 2,
+      "produced": 2,
+      "recall": 1
+    },
+    {
+      "ruleId": "logic/hardcoded-secret",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "logic/raw-sql",
+      "expected": 3,
+      "matched": 3,
+      "produced": 3,
+      "recall": 1
+    },
+    {
+      "ruleId": "logic/unhandled-promise",
+      "expected": 2,
+      "matched": 2,
+      "produced": 2,
+      "recall": 1
+    },
+    {
+      "ruleId": "logic/unsafe-eval",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "perf/linear-search-in-loop",
+      "expected": 2,
+      "matched": 2,
+      "produced": 2,
+      "recall": 1
+    },
+    {
+      "ruleId": "perf/n-plus-one",
+      "expected": 2,
+      "matched": 2,
+      "produced": 2,
+      "recall": 1
+    },
+    {
+      "ruleId": "perf/regex-in-loop",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "perf/string-concat-in-loop",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "perf/sync-io-in-async",
+      "expected": 2,
+      "matched": 2,
+      "produced": 2,
+      "recall": 1
+    },
+    {
+      "ruleId": "py/bare-except",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "py/eq-none",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "py/except-pass",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "py/mutable-default",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "py/n-plus-one",
+      "expected": 2,
+      "matched": 2,
+      "produced": 2,
+      "recall": 1
+    },
+    {
+      "ruleId": "py/open-without-with",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "py/raw-sql",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "style/console-log",
+      "expected": 2,
+      "matched": 2,
+      "produced": 2,
+      "recall": 1
+    },
+    {
+      "ruleId": "style/loose-equality",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "style/todo-comment",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    },
+    {
+      "ruleId": "style/var-declaration",
+      "expected": 1,
+      "matched": 1,
+      "produced": 1,
+      "recall": 1
+    }
+  ],
+  "latency": {
+    "avgMs": 0.07,
+    "maxMs": 1,
+    "runs": 29
+  },
+  "notes": [
+    "语料为自建标注用例，覆盖 3 种语言、22/22 条规则与 6 个干净文件，不是生产统计。",
+    "首轮评测在 test 集漏报 logic/raw-sql 的字符串拼接写法，修复后补了 dev 回归用例；因此 test 集不再具备严格盲测意义。"
+  ],
+  "failures": []
+}
